@@ -1,0 +1,9 @@
+.env
+*.log
+logs/
+backups/
+*.backup
+*.bak
+config/private/
+config/runtime/
+AdGuardHome.yaml
