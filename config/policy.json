@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "default_action": "allow",
+  "logging": {
+    "query_logging": false,
+    "retention_days": 0
+  },
+  "categories": {
+    "advertising": {
+      "enabled": false,
+      "sources": []
+    },
+    "tracking": {
+      "enabled": false,
+      "sources": []
+    },
+    "malware": {
+      "enabled": false,
+      "sources": []
+    },
+    "phishing": {
+      "enabled": false,
+      "sources": []
+    }
+  },
+  "allowlist": [],
+  "blocklist": []
+}
