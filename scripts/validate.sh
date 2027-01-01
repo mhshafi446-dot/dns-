@@ -24,8 +24,21 @@ except (OSError, json.JSONDecodeError) as exc:
 errors = []
 if policy.get("schema_version") != 1:
     errors.append("schema_version must be 1")
+if policy.get("project_status") != "planned_not_deployed":
+    errors.append("project_status must remain planned_not_deployed until deployment is verified")
 if policy.get("default_action") not in {"allow", "block"}:
     errors.append("default_action must be 'allow' or 'block'")
+
+resolver = policy.get("resolver")
+if not isinstance(resolver, dict):
+    errors.append("resolver must be an object")
+else:
+    if resolver.get("software") != "AdGuard Home":
+        errors.append("resolver.software must be AdGuard Home")
+    if resolver.get("deployment_status") != "planned":
+        errors.append("resolver.deployment_status must remain planned until a host is verified")
+    if resolver.get("network_scope") != "home_lan":
+        errors.append("resolver.network_scope must be home_lan")
 
 logging = policy.get("logging")
 if not isinstance(logging, dict):
@@ -49,6 +62,20 @@ else:
         if not isinstance(settings.get("sources"), list):
             errors.append(f"categories.{name}.sources must be a list")
 
+    adult = categories.get("adult_content")
+    if not isinstance(adult, dict) or adult.get("enabled") is not True:
+        errors.append("categories.adult_content.enabled must be true")
+    else:
+        sources = adult.get("sources", [])
+        if not any(
+            isinstance(source, dict)
+            and source.get("type") == "built_in_feature"
+            and source.get("name") == "AdGuard Home Parental Control"
+            and source.get("enabled") is True
+            for source in sources
+        ):
+            errors.append("adult_content must use the enabled AdGuard Home built-in Parental Control feature")
+
 for key in ("allowlist", "blocklist"):
     entries = policy.get(key)
     if not isinstance(entries, list):
@@ -61,7 +88,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print(f"OK: {path.relative_to(Path.cwd()) if path.is_relative_to(Path.cwd()) else path.name}")
+print("OK: policy.json")
 PY
 
 for script in "$ROOT_DIR"/scripts/*.sh; do
