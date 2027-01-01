@@ -1,11 +1,28 @@
 {
   "schema_version": 1,
+  "project_status": "planned_not_deployed",
+  "resolver": {
+    "software": "AdGuard Home",
+    "deployment_status": "planned",
+    "network_scope": "home_lan"
+  },
   "default_action": "allow",
   "logging": {
     "query_logging": false,
     "retention_days": 0
   },
   "categories": {
+    "adult_content": {
+      "enabled": true,
+      "sources": [
+        {
+          "type": "built_in_feature",
+          "name": "AdGuard Home Parental Control",
+          "enabled": true,
+          "activation": "Settings > General settings > Parental control"
+        }
+      ]
+    },
     "advertising": {
       "enabled": false,
       "sources": []
