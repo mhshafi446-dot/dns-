@@ -2,60 +2,100 @@
 
 ## Goal
 
-Provide private DNS filtering for devices on one home LAN, with category policies, a reviewed allowlist/blocklist, minimal logging, and documented limits on bypass resistance.
+Provide adult-domain filtering for ordinary web browsing across devices connected to one home LAN. The selected first-version resolver candidate is **AdGuard Home**. Its built-in Parental Control feature is intended to perform the adult-domain filtering; the repository does not maintain an unreviewed explicit-domain inventory.
 
-GitHub is used for source control, review, validation, and release notes. **GitHub Pages and GitHub Actions are not DNS servers.** A DNS resolver must run on an always-on device reachable by the home network.
+GitHub is used for source control, review, validation, and release notes. **GitHub Pages and GitHub Actions are not DNS servers.** The resolver must run on a supported, always-on device reachable by the home network.
 
 ## Intended request path
 
 ```text
-Home device
-    |
-    | DNS request (port 53)
-    v
-Home router / DHCP-provided DNS address
-    |
-    v
-Filtering resolver on a supported always-on LAN host
-    |
-    +--> local policy (allowlist / category rules)
-    |
-    +--> configured upstream recursive DNS service
+Phone / laptop / tablet / smart device
+                 |
+                 | DNS lookup for a website domain
+                 v
+        Home router DHCP / IPv6 DNS
+                 |
+                 v
+     AdGuard Home on an always-on LAN host
+                 |
+                 +--> built-in Parental Control check
+                 |       |
+                 |       +--> blocked: filtered DNS response
+                 |       |
+                 |       +--> allowed: continue resolution
+                 |
+                 v
+          Configured upstream DNS
+                 |
+                 v
+        DNS answer returned to client
 ```
 
-The final placement is undecided. Router hosting is preferred only if the exact DBC GS3101 XPON ONU hardware and firmware are proven to support it. Otherwise, evaluate a separate low-power LAN host. The development desktop is not the DNS host.
+The diagram is the intended design, not a deployed network. Adult-content filtering is a domain-level decision at DNS time; it does not inspect web page contents or search terms.
 
-## Component requirements
+## Why AdGuard Home
 
-- **Resolver/filter:** actively maintained, documented, and compatible with the confirmed CPU architecture and operating system.
-- **Policy:** explicit default behavior, category toggles, reviewed sources, and a manual exception mechanism.
-- **Administration:** private LAN access with authentication; no public management interface.
-- **Logging:** query logging disabled by default; retain only what is necessary for troubleshooting.
-- **Network integration:** DHCP-provided IPv4 DNS and a separately verified IPv6 DNS strategy.
-- **Recovery:** documented rollback to the previous router DNS/DHCP settings.
+AdGuard Home is an open-source, self-hosted DNS server with network-wide filtering. Its documentation describes Parental Control as a feature that checks DNS requests for adult-site domains. The FAQ says to enable Parental Control under **Settings → General settings**.
 
-No resolver has been selected yet. Do not build a device-specific install script until hardware and firmware support are established.
+References:
+- [AdGuard Home source repository](https://github.com/AdguardTeam/AdGuardHome)
+- [AdGuard Home FAQ](https://adguard-dns.io/kb/adguard-home/faq/)
+
+## Whole-home coverage requirements
+
+1. Run AdGuard Home on a supported, always-on LAN host.
+2. Give that host a stable LAN address (preferably a router DHCP reservation).
+3. Restrict its DNS listener and administration interface to the private LAN.
+4. Enable domain filtering and Parental Control in AdGuard Home.
+5. Configure the router's DHCP service to advertise the resolver as DNS for IPv4 clients, only after the test stage passes.
+6. Check IPv6 router advertisements / DHCPv6 DNS separately. IPv6 clients must not silently use a different unfiltered resolver.
+7. Check guest Wi-Fi and any separate LANs individually.
+8. Test ordinary allowed domains and known test cases for parental filtering on more than one device.
+
+A public secondary DNS address can allow clients to resolve domains without using the filter. Do not add an unfiltered fallback if the objective is consistent filtering. Instead, plan service availability and recovery for the resolver itself.
+
+## Hardware and placement
+
+The router is recorded as a DBC GS3101 XPON ONU (HW V2.0, SW V2.7.3), but third-party firmware/package support is not proven. Do not install AdGuard Home directly on this router unless exact board and firmware compatibility is documented.
+
+A separate low-power device may be a better always-on host. The development desktop is not selected as the DNS host because it may be turned off or disconnected. The final host is undecided.
+
+## Filtering scope and limitations
+
+- The filter receives domain lookups, not the full URL, page text, or browser search phrase.
+- A domain-level block may affect all pages and services on that domain.
+- Category filters can have false positives and false negatives.
+- Some apps use independent encrypted DNS, VPNs, cached results, or other network paths; those may not use the home resolver.
+- Both IPv4 and IPv6 DNS must be checked for each network.
+- DNS filtering does not inspect dark-web or hidden-service traffic. This project does not configure or provide access to those services.
 
 ## Stages
 
-### Stage 1 — repository and feasibility
-- Keep the project source-controlled.
-- Validate configuration and shell scripts in CI.
-- Confirm the exact router identity and its supported capabilities.
-- Keep policy source lists empty until each source is reviewed.
+### Stage 1 — policy and repository
+- Adult-content category selected and declared in `config/policy.json`.
+- AdGuard Home selected as the resolver candidate.
+- CI validates the policy and shell scripts.
 
-### Stage 2 — resolver selection
-Compare maintained candidates against the confirmed runtime, memory, storage, update process, privacy controls, and IPv6 support. Record the decision and evidence before adding deployment files.
+### Stage 2 — host and router feasibility
+- Confirm whether the router itself supports the resolver, or choose separate supported always-on hardware.
+- Confirm stable addressing, memory/storage, supported OS, IPv4 DHCP DNS, IPv6 DNS behavior, and recovery method.
 
-### Stage 3 — isolated test
-Run the resolver on a test LAN or isolated device first. Verify allowed domains, blocked test domains, failure behavior, and recovery without changing the household's main DHCP configuration.
+### Stage 3 — isolated resolver test
+- Install AdGuard Home only on a supported test host.
+- Enable Parental Control in its General settings.
+- Test allowed domains, adult-category test cases provided by the filter, false positives, and resolver availability.
+- Keep the household router's existing DNS/DHCP settings unchanged during this stage.
 
-### Stage 4 — controlled LAN rollout
-Only after the earlier stages pass: document a backup, a rollback plan, a maintenance window, and the exact DHCP/IPv6 changes. Do not publish credentials, private addresses beyond what is necessary, or query logs.
+### Stage 4 — controlled whole-home rollout
+- Back up current router settings.
+- Configure IPv4 DHCP DNS and IPv6 DNS only after a successful isolated test.
+- Verify each client receives and uses the intended resolver.
+- Keep a documented rollback path and restore the original settings if name resolution fails.
 
 ## Non-goals
 
 - This repository does not provide a public recursive DNS service.
-- It does not tunnel or proxy general internet traffic.
-- It does not guarantee that devices cannot bypass DNS filtering.
+- It does not tunnel or proxy internet traffic.
+- It does not configure access to dark-web or hidden services.
+- It does not guarantee that all applications use the configured resolver.
 - It does not install firmware or change router configuration automatically.
