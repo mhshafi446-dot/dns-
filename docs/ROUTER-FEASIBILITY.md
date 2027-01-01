@@ -9,7 +9,7 @@
 - Hardware revision: V2.0
 - Firmware shown: V2.7.3
 
-A similar GS3101 name in another vendor's OpenWrt sources does **not** prove that this exact DBC board is compatible. Do not assume that it can run OpenWrt, install third-party packages, or execute a DNS service.
+A similar GS3101 name in another vendor's OpenWrt sources does **not** prove that this exact DBC board is compatible. Do not assume that it can run OpenWrt, install third-party packages, or execute AdGuard Home.
 
 ## Evidence needed before choosing an installation method
 
@@ -23,6 +23,7 @@ Collect information from the router's read-only status pages or official documen
 6. Whether LAN DHCP settings permit a custom DNS address.
 7. How IPv6 DNS is advertised to clients (for example, router advertisements/RDNSS or DHCPv6).
 8. Whether the router exposes a supported way to configure upstream DNS and local DNS forwarding.
+9. Whether the router has a documented way to reserve a stable LAN address for a separate DNS host.
 
 Do not run shell commands on the router unless its vendor explicitly documents a supported administrative shell and the command is read-only.
 
@@ -31,7 +32,7 @@ Do not run shell commands on the router unless its vendor explicitly documents a
 - **Gate A — identity:** exact board and firmware are independently confirmed.
 - **Gate B — runtime:** CPU architecture, RAM, and storage meet the chosen resolver's requirements.
 - **Gate C — supported installation:** the vendor or firmware project documents a safe installation path for this exact device.
-- **Gate D — network integration:** DHCP and IPv6 DNS behavior are understood, including how to revert changes.
+- **Gate D — whole-home integration:** DHCP IPv4 DNS, IPv6 DNS advertisements, guest networks, and rollback are understood.
 - **Gate E — recovery:** an official recovery procedure and correct stock firmware are available.
 
 A gate that cannot be evidenced remains blocked. Do not flash generic firmware, unlock hidden menus, install packages, or change DHCP/firewall settings to test a guess.
@@ -48,4 +49,6 @@ This inspects the computer's local network routes and interfaces. It does not lo
 
 ## If the router is unsuitable
 
-The fallback decision is a separate, always-on, low-power LAN device with a supported operating system. The desktop PC is for development and administration only; it is not the intended always-on DNS host. Do not select hardware until power, uptime, and network requirements are considered.
+The fallback is a separate, low-power LAN device with a supported operating system that can remain powered on. The DNS host needs a stable LAN address and should be connected reliably to the router. The development desktop is for administration only; it is not the intended always-on DNS host.
+
+Do not select hardware until runtime requirements, power use, uptime, and network connectivity are considered.
