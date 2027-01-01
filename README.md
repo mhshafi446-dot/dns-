@@ -1,32 +1,42 @@
 # Private Home DNS — Router-First Project
 
-**Status: Stage 1 foundation committed; router feasibility not yet verified. No DNS service is deployed.**
+**Status: First-version policy selected; deployment is not yet configured.** The intended first filter is adult-domain filtering for ordinary web browsing across devices on the home LAN.
 
-This project is intended to provide private DNS filtering for devices on one home LAN. The preferred target is the router, but only if the exact hardware and firmware are proven to support a safe, documented installation path. A separate always-on low-power LAN device is the fallback. The development desktop is for development and administration only; it is not the DNS host.
+This project is intended to provide private DNS filtering for devices connected to one home router. The proposed resolver is **AdGuard Home**, a self-hosted DNS filtering service. It must run on a supported, always-on device reachable from the home LAN. GitHub stores and validates the project; **GitHub is not the DNS server**.
 
-## Important safety boundary
+## First-version policy
 
-The target has been identified as a DBC GS3101 XPON ONU, but compatibility with OpenWrt or any third-party resolver has **not** been established. Similar model names are not proof of board or firmware equivalence.
+- Adult-content domain filtering: enabled in the project policy using AdGuard Home's built-in Parental Control feature.
+- Other categories (advertising, tracking, malware, and phishing): disabled for the first version.
+- Custom allowlist and blocklist: available, but initially empty.
+- Query logging: disabled in the project policy by default.
+- No raw adult-domain inventory is bundled in this repository.
 
-Do not flash firmware, install packages, change DHCP/DNS settings, or change firewall rules based on this repository. First complete the read-only checks in [Router feasibility](docs/ROUTER-FEASIBILITY.md), confirm an official recovery route, and document the exact hardware and firmware.
+The policy file describes the intended configuration. It does **not** switch on filtering in a running resolver yet. After AdGuard Home is installed on a supported host, enable **Settings → General settings → Parental control** and verify that filtering is active. See the [AdGuard Home FAQ](https://adguard-dns.io/kb/adguard-home/faq/) and the [AdGuard Home project](https://github.com/AdguardTeam/AdGuardHome).
 
-## Goals
+## Whole-home design
 
-- Category-based DNS filtering with a reviewed allowlist and blocklist.
-- Sources checked for provenance, license, update history, and false-positive risk.
-- Private administration and minimal query logging.
-- DHCP and IPv6 DNS integration where the chosen platform supports it.
-- Documented DNS-bypass limitations and a tested rollback plan.
-- GitHub source control, CI validation, and versioned releases. **GitHub is not the DNS server.**
+For every device on the home network to use the filter, the router must advertise the resolver's LAN address as DNS for IPv4 clients, and IPv6 DNS must be checked separately. The resolver needs a stable LAN address and must stay powered on. Router DHCP/DNS settings will not be changed until the exact router capabilities, backups, and rollback path are confirmed.
+
+The current router is recorded as a DBC GS3101 XPON ONU (HW V2.0, SW V2.7.3). Compatibility with OpenWrt or third-party packages is **not established**. See [router feasibility](docs/ROUTER-FEASIBILITY.md) and the [whole-home rollout plan](docs/HOME-LAN-ROLLOUT.md).
+
+## Important scope and limitations
+
+This project filters ordinary DNS lookups for website domains. It does not inspect page contents, browser search text, or full URLs, and it cannot guarantee that every application uses the configured DNS resolver. Devices or software with independent encrypted name resolution, VPNs, or other network paths may not be covered. IPv4 and IPv6 behavior must both be verified.
+
+You mentioned needing dark-web access for computer-science study. This repository does not configure, enable, or guide access to dark-web or hidden services. Such traffic is outside the scope of ordinary DNS-based website filtering; the project makes no claim to inspect or filter it.
+
+DNS filtering also cannot distinguish every page on a shared domain. A block may affect a whole domain, and some adult sites may not be identified by a category filter. Treat the filter as a useful domain-level safeguard, not a guarantee.
 
 ## Repository layout
 
 - `docs/ROUTER-FEASIBILITY.md`: hardware evidence checklist and decision gates.
-- `docs/ARCHITECTURE.md`: target request path and staged implementation plan.
-- `docs/SECURITY.md`: privacy boundaries and DNS-bypass limitations.
-- `config/policy.json`: empty category-policy template; no domain feeds are enabled.
+- `docs/ARCHITECTURE.md`: resolver design and staged implementation plan.
+- `docs/HOME-LAN-ROLLOUT.md`: design for routing home devices through one DNS resolver.
+- `docs/SECURITY.md`: privacy boundaries and filtering limitations.
+- `config/policy.json`: first-version policy; adult-content filtering selected, but not deployed.
 - `scripts/validate.sh`: validates the policy JSON and shell syntax without system changes.
-- `scripts/router-readonly.sh`: optional read-only inspection of the development computer's local routes and interfaces.
+- `scripts/router-readonly.sh`: read-only inspection of the development computer's local routes and interfaces.
 - `scripts/test-dns.sh`: manual DNS smoke test for a resolver that already exists.
 - `.github/workflows/validate.yml`: GitHub Actions validation on pushes and pull requests.
 
@@ -44,7 +54,7 @@ Optional read-only local network inspection on Linux:
 bash scripts/router-readonly.sh
 ```
 
-After a DNS resolver has been installed on a supported test host, a manual query can be made with `dig`:
+After a resolver has been deployed on a supported test host, a manual DNS query can be made with `dig`:
 
 ```sh
 bash scripts/test-dns.sh <DNS_SERVER_IP> example.com
@@ -52,14 +62,14 @@ bash scripts/test-dns.sh <DNS_SERVER_IP> example.com
 
 The test script sends a DNS query to the address supplied by the operator. It does not install or configure a resolver.
 
-## Current limitations
+## Deployment status
 
-- No DNS resolver has been selected or deployed.
-- No router firmware image or install script is included.
-- The policy source lists are empty by design.
-- No DHCP, IPv6, firewall, or router settings are changed by the repository scripts.
-- DNS filtering cannot guarantee that every application or device uses the configured resolver.
+- AdGuard Home is the selected candidate, not yet installed.
+- Adult-content filtering is selected in the policy, not yet active on the network.
+- The router has not been reconfigured.
+- No firmware, DHCP, IPv6, firewall, or device settings are changed by repository scripts.
+- No resolver address or hardware target has been assumed.
 
 ## Next milestone
 
-Complete the read-only router feasibility checks and identify a supported runtime. Only then select a resolver, test it on an isolated LAN, and prepare a documented deployment and rollback procedure.
+Choose a supported always-on host, test AdGuard Home on that host without changing the household's router, verify the parental-control filter, and only then prepare the router DHCP/IPv6 rollout with a rollback plan.
