@@ -1,63 +1,65 @@
 # Private Home DNS — Router-First Project
 
-**Status: Stage 1 / hardware qualification. Not yet deployed.**
+**Status: Stage 1 foundation committed; router feasibility not yet verified. No DNS service is deployed.**
 
-This project is intended to provide private DNS filtering for devices on one home LAN. The DNS service must run on supported network hardware, preferably the router. The desktop is for development and repository administration only; it is not a DNS host.
+This project is intended to provide private DNS filtering for devices on one home LAN. The preferred target is the router, but only if the exact hardware and firmware are proven to support a safe, documented installation path. A separate always-on low-power LAN device is the fallback. The development desktop is for development and administration only; it is not the DNS host.
 
-> **Important:** Do not flash firmware, install packages, change DHCP/DNS settings, or change firewall rules based on this starter project. The target device is a DBC GS3101 XPON ONU, HW V2.0, SW V2.7.3. A similarly named ChinaMobile GS3101 appears in OpenWrt source, but equivalence with this DBC board has not been established.
+## Important safety boundary
 
-## Current known environment
+The target has been identified as a DBC GS3101 XPON ONU, but compatibility with OpenWrt or any third-party resolver has **not** been established. Similar model names are not proof of board or firmware equivalence.
 
-| Item | Observed value |
-|---|---|
-| Router brand shown | DBC |
-| Router model | GS3101 XPON ONU |
-| Hardware / software | V2.0 / V2.7.3 |
-| LAN gateway | `192.168.1.1` |
-| Router web UI | HTTP at `http://192.168.1.1` |
-| PC Ethernet | `192.168.1.4` on `enp2s0` |
-| PC Wi-Fi | `192.168.1.3` on `wlp0s20u3` |
-| IPv4 subnet | `192.168.1.0/24` |
-| IPv6 | Default route observed; router link-local gateway `fe80::1` |
-| PC role | Development/admin only; never the DNS host |
+Do not flash firmware, install packages, change DHCP/DNS settings, or change firewall rules based on this repository. First complete the read-only checks in [Router feasibility](docs/ROUTER-FEASIBILITY.md), confirm an official recovery route, and document the exact hardware and firmware.
 
 ## Goals
 
-- Category-based DNS filtering, an allowlist, and a custom blocklist.
-- Reviewed and maintained sources, selected only after checking provenance, license, updates, and false-positive risk.
+- Category-based DNS filtering with a reviewed allowlist and blocklist.
+- Sources checked for provenance, license, update history, and false-positive risk.
 - Private administration and minimal query logging.
-- DHCP/IPv6 DNS integration where the router supports it.
-- Stronger DNS-bypass resistance with documented limitations.
-- GitHub for source control, CI validation, source checks, and versioned releases. GitHub is **not** the DNS server.
+- DHCP and IPv6 DNS integration where the chosen platform supports it.
+- Documented DNS-bypass limitations and a tested rollback plan.
+- GitHub source control, CI validation, and versioned releases. **GitHub is not the DNS server.**
 
-## Stage 1 contents
+## Repository layout
 
-- `docs/ROUTER-FEASIBILITY.md`: known facts and unresolved hardware questions.
-- `docs/ARCHITECTURE.md`: target design and decision gates.
-- `docs/SECURITY.md`: privacy boundaries and bypass limitations.
-- `config/policy.json`: category policy template; no raw domain inventory is bundled.
-- `scripts/validate.sh`: validates JSON and shell syntax without system changes.
-- `scripts/router-readonly.sh`: optional read-only local gateway check.
-- `scripts/test-dns.sh`: standard DNS tests once a resolver exists.
-- `.github/workflows/validate.yml`: project-file validation.
+- `docs/ROUTER-FEASIBILITY.md`: hardware evidence checklist and decision gates.
+- `docs/ARCHITECTURE.md`: target request path and staged implementation plan.
+- `docs/SECURITY.md`: privacy boundaries and DNS-bypass limitations.
+- `config/policy.json`: empty category-policy template; no domain feeds are enabled.
+- `scripts/validate.sh`: validates the policy JSON and shell syntax without system changes.
+- `scripts/router-readonly.sh`: optional read-only inspection of the development computer's local routes and interfaces.
+- `scripts/test-dns.sh`: manual DNS smoke test for a resolver that already exists.
+- `.github/workflows/validate.yml`: GitHub Actions validation on pushes and pull requests.
 
-## Validate the starter project
+## Validate the project
 
-```sh
-chmod +x scripts/*.sh
-./scripts/validate.sh
-```
-
-Optional read-only local network check:
+Requires Bash and Python 3:
 
 ```sh
-./scripts/router-readonly.sh
+bash scripts/validate.sh
 ```
 
-## Deliberately not included yet
+Optional read-only local network inspection on Linux:
 
-There is no deployable router image, firmware flash command, DHCP/firewall change, or selected blocklist source yet. Those depend on confirming the exact DBC board, firmware, CPU architecture, memory/storage, package availability, and router LAN/DHCP/IPv6 controls. An install script before those checks would be unsafe and misleading.
+```sh
+bash scripts/router-readonly.sh
+```
+
+After a DNS resolver has been installed on a supported test host, a manual query can be made with `dig`:
+
+```sh
+bash scripts/test-dns.sh <DNS_SERVER_IP> example.com
+```
+
+The test script sends a DNS query to the address supplied by the operator. It does not install or configure a resolver.
+
+## Current limitations
+
+- No DNS resolver has been selected or deployed.
+- No router firmware image or install script is included.
+- The policy source lists are empty by design.
+- No DHCP, IPv6, firewall, or router settings are changed by the repository scripts.
+- DNS filtering cannot guarantee that every application or device uses the configured resolver.
 
 ## Next milestone
 
-Complete the read-only router feasibility checks and inspect the router's **Manage**, **WAN**, and **Security** pages. Once a supported install path is proven, Stage 2 can add the actual router package and deployment configuration.
+Complete the read-only router feasibility checks and identify a supported runtime. Only then select a resolver, test it on an isolated LAN, and prepare a documented deployment and rollback procedure.
